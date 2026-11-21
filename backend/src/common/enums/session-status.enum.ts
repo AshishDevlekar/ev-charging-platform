@@ -1,0 +1,7 @@
+export enum SessionStatus {
+  STARTING = 'STARTING',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+  INTERRUPTED = 'INTERRUPTED',
+}

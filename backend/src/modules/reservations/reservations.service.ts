@@ -29,6 +29,21 @@ export class ReservationsService {
     private readonly stations: StationsService,
   ) {}
 
+    async activate(userId: string, id: string) {
+    const reservation = await this.findOneForUser(userId, id);
+    assertTransition(reservation.status, ReservationStatus.ACTIVE);
+    reservation.status = ReservationStatus.ACTIVE;
+    return this.repo.save(reservation);
+  }
+
+  async complete(id: string) {
+    const reservation = await this.repo.findOne({ where: { id } });
+    if (!reservation) throw new NotFoundException('Reservation not found');
+    assertTransition(reservation.status, ReservationStatus.COMPLETED);
+    reservation.status = ReservationStatus.COMPLETED;
+    return this.repo.save(reservation);
+  }
+
   async create(userId: string, dto: CreateReservationDto) {
     this.validateWindow(dto.startTime, dto.endTime);
 

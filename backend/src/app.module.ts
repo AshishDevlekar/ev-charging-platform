@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import configuration from './config/configuration';
+import { ChargingModule } from './modules/charging/charging.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { ReservationsModule } from './modules/reservations/reservations.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
@@ -28,7 +29,8 @@ import { AuthModule } from './modules/auth/auth.module';
     AuthModule,
     VehiclesModule,
     StationsModule,
-    ReservationsModule
+    ReservationsModule,
+    ChargingModule
     
   ],
   controllers: [AppController],

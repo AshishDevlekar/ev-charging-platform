@@ -6,6 +6,7 @@ import { CreateStationDto } from './dto/create-station.dto';
 import { NearbyQueryDto } from './dto/nearby-query.dto';
 import { UpdateStationDto } from './dto/update-station.dto';
 import { Charger } from './entities/charger.entity';
+import { ChargerStatus } from '../../common/enums/charger-status.enum';
 
 const STATION_SELECT = `
   SELECT id, name, operator, address, city, state,
@@ -108,6 +109,10 @@ export class StationsService {
     const charger = await this.chargers.findOne({ where: { id } });
     if (!charger) throw new NotFoundException('Charger not found');
     return charger;
+  }
+    async setChargerStatus(id: string, status: ChargerStatus) {
+    const res = await this.chargers.update({ id }, { status });
+    if (!res.affected) throw new NotFoundException('Charger not found');
   }
 
   async addCharger(stationId: string, dto: CreateChargerDto) {
