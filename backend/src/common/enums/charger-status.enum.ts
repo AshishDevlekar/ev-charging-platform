@@ -1,0 +1,7 @@
+export enum ChargerStatus {
+  AVAILABLE = 'AVAILABLE',
+  RESERVED = 'RESERVED',
+  CHARGING = 'CHARGING',
+  FAULTED = 'FAULTED',
+  OFFLINE = 'OFFLINE',
+}
