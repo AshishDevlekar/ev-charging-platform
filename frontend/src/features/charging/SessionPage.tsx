@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
-import { API_URL, api, tokenStore } from '../../lib/api';
+import { API_URL, api, refreshAccessToken, tokenStore } from '../../lib/api';
 import { rupees } from '../../lib/format';
 import { useFetch } from '../../lib/useFetch';
 import type { ChargingSession, Payment } from '../../types';
+
 
 interface Reading {
   powerKw: number;
@@ -30,7 +31,13 @@ export default function SessionPage() {
 
   // live updates: authenticate at connect, then join this session's room
   useEffect(() => {
-    const socket = io(`${API_URL}/charging`, { auth: { token: tokenStore.get() } });
+    const socket = io(`${API_URL}/charging`, {
+      auth: (cb) => cb({ token: tokenStore.get() }),
+    });
+    // if the server rejects an expired token, refresh it and reconnect
+    socket.on('auth_error', async () => {
+      if (await refreshAccessToken()) socket.connect();
+    });
     socket.on('connect', () => {
       setConnected(true);
       socket.emit('subscribe', { sessionId: id });

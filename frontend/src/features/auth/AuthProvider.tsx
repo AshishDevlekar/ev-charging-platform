@@ -1,23 +1,33 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api, tokenStore } from '../../lib/api';
+import { API_URL, api, refreshAccessToken, tokenStore } from '../../lib/api';
 import type { AuthResponse, User } from '../../types';
 import { AuthContext } from './auth-context';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(() => tokenStore.get() !== null);
+  const [loading, setLoading] = useState(true);
 
-  // on page load, if a token is stored, ask the backend who it belongs to
+  // on page load: if the cookie is still valid we get a fresh access token without a login
   useEffect(() => {
-    if (!tokenStore.get()) return;
-    api<User>('/auth/me')
-      .then(setUser)
-      .catch(() => tokenStore.clear())
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    (async () => {
+      try {
+        if (!tokenStore.get() && !(await refreshAccessToken())) return;
+        const me = await api<User>('/auth/me');
+        if (!cancelled) setUser(me);
+      } catch {
+        tokenStore.clear();
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // the api helper announces expired tokens, so the UI logs out
+  // the api helper announces a failed refresh, so the UI logs out
   useEffect(() => {
     const onUnauthorized = () => setUser(null);
     window.addEventListener('ev:unauthorized', onUnauthorized);
@@ -44,7 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    // tell the server to revoke the refresh token and clear the cookie
+    await fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(
+      () => undefined,
+    );
     tokenStore.clear();
     setUser(null);
   }, []);
