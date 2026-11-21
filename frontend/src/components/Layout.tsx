@@ -13,7 +13,8 @@ export default function Layout() {
           <div className="flex items-center gap-4">
             <span className="font-bold text-emerald-400">⚡ EV Charging</span>
             <nav className="flex gap-1">
-              <NavLink to="/" end className={link}>Stations</NavLink>
+            <NavLink to="/" end className={link}>Stations</NavLink>
+            <NavLink to="/vehicles" className={link}>Vehicles</NavLink>
             </nav>
           </div>
           <div className="flex items-center gap-3 text-sm">

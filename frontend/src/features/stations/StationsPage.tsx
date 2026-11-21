@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../lib/api';
 import type { NearbyStation } from '../../types';
 
@@ -75,7 +76,9 @@ export default function StationsPage() {
 
       <ul className="space-y-3">
         {!loading && result?.data?.map((s) => (
-          <li key={s.id} className="flex items-center justify-between rounded-xl bg-slate-800/60 p-4">
+          <li key={s.id}>
+            <Link to={`/stations/${s.id}`}
+              className="flex items-center justify-between rounded-xl bg-slate-800/60 p-4 hover:bg-slate-800">
             <div>
               <p className="font-medium">{s.name}</p>
               <p className="text-sm text-slate-400">
@@ -88,6 +91,8 @@ export default function StationsPage() {
                 {s.availableChargers}/{s.totalChargers} available
               </p>
             </div>
+            </Link>
+
           </li>
         ))}
       </ul>
