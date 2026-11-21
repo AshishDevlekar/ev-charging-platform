@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ReservationsModule } from '../reservations/reservations.module';
 import { StationsModule } from '../stations/stations.module';
+import { ChargingGateway } from './charging.gateway';
 import { ChargingController } from './charging.controller';
 import { ChargingService } from './charging.service';
 import { ChargingSession } from './entities/charging-session.entity';
@@ -13,6 +14,7 @@ import { SimulatorDriver } from './simulator/simulator.driver';
   controllers: [ChargingController],
   providers: [
     ChargingService,
+    ChargingGateway,
     // The one line to change when real OCPP/MQTT hardware arrives:
     { provide: ChargerDriver, useClass: SimulatorDriver },
   ],

@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>EV live session test</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    body { font-family: sans-serif; max-width: 640px; margin: 2rem auto; }
+    input { width: 100%; margin: 4px 0 12px; padding: 6px; }
+    #live { font-size: 1.4rem; margin: 1rem 0; }
+    pre { background: #eee; padding: 8px; height: 180px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h2>Live charging session</h2>
+  <label>Access token</label><input id="token" />
+  <label>Session id</label><input id="sid" />
+  <button onclick="connect()">Connect</button>
+  <div id="live">Not connected</div>
+  <pre id="log"></pre>
+  <script>
+    const log = (m) => { const l = document.getElementById('log'); l.textContent += m + '\n'; l.scrollTop = l.scrollHeight; };
+    function connect() {
+      const socket = io('http://localhost:3000/charging', {
+        auth: { token: document.getElementById('token').value.trim() },
+      });
+      socket.on('connect', () => {
+        log('connected');
+        socket.emit('subscribe', { sessionId: document.getElementById('sid').value.trim() }, (r) => log('subscribe: ' + JSON.stringify(r)));
+      });
+      socket.on('auth_error', (e) => log('auth_error: ' + e.message));
+      socket.on('telemetry', (t) => {
+        document.getElementById('live').textContent =
+          `${t.powerKw} kW | ${t.energyKwh.toFixed(3)} kWh | Rs ${(t.costPaise / 100).toFixed(2)}`;
+        log('telemetry ' + JSON.stringify(t));
+      });
+      socket.on('ended', (e) => log('ENDED ' + JSON.stringify(e)));
+      socket.on('disconnect', (r) => log('disconnected: ' + r));
+    }
+  </script>
+</body>
+</html>

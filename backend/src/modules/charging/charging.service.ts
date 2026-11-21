@@ -12,6 +12,7 @@ import { ReservationStatus } from '../../common/enums/reservation-status.enum';
 import { SessionStatus } from '../../common/enums/session-status.enum';
 import { ReservationsService } from '../reservations/reservations.service';
 import { StationsService } from '../stations/stations.service';
+import { ChargingGateway } from './charging.gateway';
 import { ChargerDriver } from './simulator/charger-driver';
 import type { TelemetryEvent } from './simulator/charger-driver';
 import { ChargingSession } from './entities/charging-session.entity';
@@ -29,6 +30,7 @@ export class ChargingService implements OnModuleInit {
     private readonly driver: ChargerDriver,
     private readonly reservations: ReservationsService,
     private readonly stations: StationsService,
+    private readonly gateway: ChargingGateway,
   ) {}
 
   async onModuleInit() {
@@ -125,6 +127,7 @@ export class ChargingService implements OnModuleInit {
 
     await this.stations.setChargerStatus(session.chargerId, ChargerStatus.AVAILABLE);
     if (session.reservationId) await this.reservations.complete(session.reservationId);
+    this.gateway.publish(id, 'ended', { sessionId: id, energyKwh: energy, costPaise: cost });
     return this.findOneForUser(userId, id);
   }
 
@@ -138,16 +141,24 @@ export class ChargingService implements OnModuleInit {
     return session;
   }
 
-  private async handleTelemetry(e: TelemetryEvent) {
+    private async handleTelemetry(e: TelemetryEvent) {
     const live = this.live.get(e.sessionId);
     if (!live) return;
     live.energy += e.energyDeltaKwh;
     const energy = this.round3(live.energy);
+    const cost = Math.round(energy * live.pricePaise);
     try {
       await this.repo.update(
         { id: e.sessionId, status: SessionStatus.IN_PROGRESS },
-        { energyKwh: energy, costPaise: Math.round(energy * live.pricePaise) },
+        { energyKwh: energy, costPaise: cost },
       );
+      this.gateway.publish(e.sessionId, 'telemetry', {
+        sessionId: e.sessionId,
+        powerKw: e.powerKw,
+        energyKwh: energy,
+        costPaise: cost,
+        at: e.at,
+      });
     } catch (err) {
       this.logger.error(`Telemetry update failed for ${e.sessionId}`, err as Error);
     }
