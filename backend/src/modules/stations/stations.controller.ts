@@ -10,11 +10,15 @@ import { CreateStationDto } from './dto/create-station.dto';
 import { NearbyQueryDto } from './dto/nearby-query.dto';
 import { UpdateStationDto } from './dto/update-station.dto';
 import { StationsService } from './stations.service';
+import { AiClientService } from '../ai-client/ai-client.service';
 
 @ApiTags('stations')
 @Controller('stations')
 export class StationsController {
-  constructor(private readonly stations: StationsService) {}
+    constructor(
+    private readonly stations: StationsService,
+    private readonly ai: AiClientService,
+  ) {}
 
   // Public: anyone can browse the map. Declared before ':id' so "nearby" isn't read as an id.
   @Get('nearby')
@@ -25,6 +29,14 @@ export class StationsController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.stations.findOne(id);
+  }
+
+    // Public. Checks the station exists (404 otherwise), then asks the AI service.
+  @Get(':id/demand')
+  async demand(@Param('id', ParseUUIDPipe) id: string, @Query('hours') hours?: string) {
+    await this.stations.findOne(id);
+    const h = Math.min(Math.max(parseInt(hours ?? '12', 10) || 12, 1), 48);
+    return this.ai.getDemand(h);
   }
 
   // ---------- admin only ----------
