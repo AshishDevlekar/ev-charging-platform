@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="EV AI Service")
+from app.api import demand
+
+app = FastAPI(title="EV AI Service", version="1.0.0")
+app.include_router(demand.router)
 
 
 @app.get("/health")
