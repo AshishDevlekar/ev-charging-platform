@@ -1,7 +1,19 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
+import AuthPage from './features/auth/AuthPage';
+import StationsPage from './features/stations/StationsPage';
+
 export default function App() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900">
-      <h1 className="text-4xl font-bold text-emerald-400">EV Charging Platform</h1>
-    </div>
-  )
+    <Routes>
+      <Route path="/login" element={<AuthPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<Layout />}>
+          <Route index element={<StationsPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
