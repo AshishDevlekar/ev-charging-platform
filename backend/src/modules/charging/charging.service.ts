@@ -16,6 +16,7 @@ import { ChargingGateway } from './charging.gateway';
 import { ChargerDriver } from './simulator/charger-driver';
 import type { TelemetryEvent } from './simulator/charger-driver';
 import { ChargingSession } from './entities/charging-session.entity';
+import { PaymentsService } from '../payments/payments.service';
 
 const EARLY_START_MINUTES = 15; // a session may start up to 15 minutes before the slot
 
@@ -31,6 +32,7 @@ export class ChargingService implements OnModuleInit {
     private readonly reservations: ReservationsService,
     private readonly stations: StationsService,
     private readonly gateway: ChargingGateway,
+    private readonly payments: PaymentsService,
   ) {}
 
   async onModuleInit() {
@@ -127,6 +129,12 @@ export class ChargingService implements OnModuleInit {
 
     await this.stations.setChargerStatus(session.chargerId, ChargerStatus.AVAILABLE);
     if (session.reservationId) await this.reservations.complete(session.reservationId);
+    // A payment failure must never break ending the session, so it is caught and logged.
+    try {
+      await this.payments.createForSession({ userId: session.userId, sessionId: id, amountPaise: cost });
+    } catch (err) {
+      this.logger.error(`Could not create payment for session ${id}`, err as Error);
+    }
     this.gateway.publish(id, 'ended', { sessionId: id, energyKwh: energy, costPaise: cost });
     return this.findOneForUser(userId, id);
   }

@@ -44,6 +44,25 @@ export class ReservationsService {
     return this.repo.save(reservation);
   }
 
+    // Runs from the background job. Never touches ACTIVE reservations.
+  async sweep() {
+    const noShow = await this.repo
+      .createQueryBuilder()
+      .update(Reservation)
+      .set({ status: ReservationStatus.NO_SHOW })
+      .where('status = :s AND end_time < now()', { s: ReservationStatus.CONFIRMED })
+      .execute();
+
+    const expired = await this.repo
+      .createQueryBuilder()
+      .update(Reservation)
+      .set({ status: ReservationStatus.EXPIRED })
+      .where(`status = :s AND created_at < now() - interval '10 minutes'`, { s: ReservationStatus.PENDING })
+      .execute();
+
+    return { noShow: noShow.affected ?? 0, expired: expired.affected ?? 0 };
+  }
+
   async create(userId: string, dto: CreateReservationDto) {
     this.validateWindow(dto.startTime, dto.endTime);
 

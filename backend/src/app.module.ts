@@ -13,6 +13,8 @@ import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './common/health/health.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { QueueModule } from './infrastructure/queue/queue.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 
 @Module({
   imports: [
@@ -24,13 +26,15 @@ import { AuthModule } from './modules/auth/auth.module';
     }),
     DatabaseModule,
     RedisModule,
+    QueueModule,
     HealthModule,
     UsersModule,
     AuthModule,
     VehiclesModule,
     StationsModule,
     ReservationsModule,
-    ChargingModule
+    ChargingModule,
+    PaymentsModule
     
   ],
   controllers: [AppController],

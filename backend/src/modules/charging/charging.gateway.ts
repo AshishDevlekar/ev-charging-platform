@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -12,12 +12,13 @@ import {
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
 import { Repository } from 'typeorm';
+import { PaymentsService } from '../payments/payments.service';
 import { ChargingSession } from './entities/charging-session.entity';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @WebSocketGateway({ namespace: '/charging', cors: { origin: true } })
-export class ChargingGateway implements OnGatewayConnection {
+export class ChargingGateway implements OnGatewayConnection, OnModuleInit {
   private readonly logger = new Logger(ChargingGateway.name);
 
   @WebSocketServer()
@@ -27,7 +28,18 @@ export class ChargingGateway implements OnGatewayConnection {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     @InjectRepository(ChargingSession) private readonly sessions: Repository<ChargingSession>,
+    private readonly payments: PaymentsService,
   ) {}
+
+  onModuleInit() {
+    this.payments.onUpdate((p) =>
+      this.publish(p.sessionId, 'payment', {
+        paymentId: p.id,
+        status: p.status,
+        amountPaise: p.amountPaise,
+      }),
+    );
+  }
 
   // Authenticate once, at connection time. No valid token, no connection.
   async handleConnection(client: Socket) {
