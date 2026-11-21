@@ -5,6 +5,8 @@ import AuthPage from './features/auth/AuthPage';
 import StationsPage from './features/stations/StationsPage';
 import StationDetailPage from './features/stations/StationDetailPage';
 import VehiclesPage from './features/vehicles/VehiclesPage';
+import ReservationsPage from './features/reservations/ReservationsPage';
+import SessionPage from './features/charging/SessionPage';
 
 export default function App() {
   return (
@@ -15,6 +17,8 @@ export default function App() {
           <Route index element={<StationsPage />} />
           <Route path="stations/:id" element={<StationDetailPage />} />
           <Route path="vehicles" element={<VehiclesPage />} />
+          <Route path="reservations" element={<ReservationsPage />} />
+          <Route path="sessions/:id" element={<SessionPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
