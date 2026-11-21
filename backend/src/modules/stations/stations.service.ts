@@ -104,6 +104,11 @@ export class StationsService {
       availableChargers: r.available_chargers,
     }));
   }
+    async findCharger(id: string) {
+    const charger = await this.chargers.findOne({ where: { id } });
+    if (!charger) throw new NotFoundException('Charger not found');
+    return charger;
+  }
 
   async addCharger(stationId: string, dto: CreateChargerDto) {
     await this.findOne(stationId); // 404 if the station doesn't exist
