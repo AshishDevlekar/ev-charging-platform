@@ -4,6 +4,7 @@ import { useFetch } from '../../lib/useFetch';
 import { rupees } from '../../lib/format';
 import type { ChargerStatus, StationDetail } from '../../types';
 import BookingForm from './BookingForm';
+import DemandCard from './DemandCard';
 
 const BADGE: Record<ChargerStatus, string> = {
   AVAILABLE: 'bg-emerald-500/15 text-emerald-400',
@@ -34,6 +35,8 @@ export default function StationDetailPage() {
               {station.operator ? ` · ${station.operator}` : ''}
             </p>
           </div>
+
+          <DemandCard stationId={station.id} />
 
           {station.chargers.length === 0 && <p className="text-slate-400">No chargers at this station yet.</p>}
 
