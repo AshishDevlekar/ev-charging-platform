@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
+import Select from '../../components/ui/Select';
+import Skeleton from '../../components/ui/Skeleton';
 import { api } from '../../lib/api';
+import { useToast } from '../../lib/toast-context';
 import { useFetch } from '../../lib/useFetch';
 import type { Charger, Vehicle } from '../../types';
 
@@ -13,11 +18,9 @@ function toLocalInput(d: Date) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-const field =
-  'rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-400';
-
 export default function BookingForm({ charger, onClose }: { charger: Charger; onClose: () => void }) {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { data: vehicles, loading } = useFetch<Vehicle[]>('/vehicles');
   const [vehicleId, setVehicleId] = useState('');
   const [start, setStart] = useState(() => toLocalInput(new Date(Date.now() + 20 * 60000)));
@@ -45,6 +48,7 @@ export default function BookingForm({ charger, onClose }: { charger: Charger; on
           endTime: endDate.toISOString(),
         },
       });
+      toast(`Charger ${charger.label} booked`, 'success');
       navigate('/reservations');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Booking failed');
@@ -53,39 +57,46 @@ export default function BookingForm({ charger, onClose }: { charger: Charger; on
     }
   }
 
-  if (loading && !vehicles) return <p className="mt-3 text-sm text-slate-400">Loading…</p>;
+  if (loading && !vehicles) return <Skeleton className="mt-4 h-24" />;
 
   if (compatible.length === 0) {
     return (
-      <p className="mt-3 text-sm text-amber-400">
+      <p className="mt-4 rounded-lg bg-warning-soft p-3 text-sm text-warning-text">
         None of your vehicles use {charger.connectorType}.{' '}
-        <Link to="/vehicles" className="underline">Add a vehicle</Link>
+        <Link to="/vehicles" className="font-medium underline">Add a vehicle</Link>
       </p>
     );
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 grid gap-3 border-t border-slate-700 pt-3 sm:grid-cols-3">
-      <select className={field} value={selected} onChange={(e) => setVehicleId(e.target.value)}>
-        {compatible.map((v) => (
-          <option key={v.id} value={v.id}>{v.make} {v.model} ({v.plateNumber})</option>
-        ))}
-      </select>
-      <input className={field} type="datetime-local" value={start}
-        onChange={(e) => setStart(e.target.value)} required />
-      <select className={field} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-        {DURATIONS.map((m) => <option key={m} value={m}>{m} minutes</option>)}
-      </select>
+    <form onSubmit={submit} className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium" htmlFor={`veh-${charger.id}`}>Vehicle</label>
+        <Select id={`veh-${charger.id}`} className="w-full" value={selected} onChange={(e) => setVehicleId(e.target.value)}>
+          {compatible.map((v) => (
+            <option key={v.id} value={v.id}>{v.make} {v.model} ({v.plateNumber})</option>
+          ))}
+        </Select>
+      </div>
+      <Input label="Start time" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required />
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium" htmlFor={`dur-${charger.id}`}>Duration</label>
+        <Select id={`dur-${charger.id}`} className="w-full" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+          {DURATIONS.map((m) => (
+            <option key={m} value={m}>{m} minutes</option>
+          ))}
+        </Select>
+      </div>
 
-      {error && <p className="rounded-lg bg-red-500/10 p-2 text-sm text-red-400 sm:col-span-3">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger-text sm:col-span-3">
+          {error}
+        </p>
+      )}
 
       <div className="flex gap-2 sm:col-span-3">
-        <button disabled={busy}
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-emerald-400 disabled:opacity-50">
-          {busy ? 'Booking…' : 'Confirm booking'}
-        </button>
-        <button type="button" onClick={onClose}
-          className="rounded-lg bg-slate-700 px-4 py-2 text-sm hover:bg-slate-600">Cancel</button>
+        <Button type="submit" loading={busy}>Confirm booking</Button>
+        <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
       </div>
     </form>
   );

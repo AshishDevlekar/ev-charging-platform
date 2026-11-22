@@ -87,3 +87,7 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 .toast-in { animation: toast-in 0.2s ease-out; }
+
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}
