@@ -103,3 +103,18 @@ export interface Payment {
   amountPaise: number;
   status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
 }
+export interface DemandPoint {
+  at: string;
+  utilization: number;
+  level: 'LOW' | 'MEDIUM' | 'HIGH';
+}
+
+export type DemandResult =
+  | {
+      available: true;
+      model: string;
+      trainedOn: string;
+      forecast: DemandPoint[];
+      bestWindow: { start: string; end: string; avgUtilization: number } | null;
+    }
+  | { available: false; reason: string };
