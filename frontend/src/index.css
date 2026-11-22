@@ -1,1 +1,89 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f5f7f6;
+  --surface: #ffffff;
+  --surface-2: #eef2f0;
+  --line: #dfe6e2;
+  --fg: #0e1a14;
+  --muted: #5a6a61;
+
+  --brand: #059669;
+  --brand-hover: #047857;
+  --brand-fg: #ffffff;
+  --brand-soft: #d1fae5;
+  --brand-text: #047857;
+
+  --success-soft: #d1fae5;
+  --success-text: #047857;
+  --warning-soft: #fef3c7;
+  --warning-text: #b45309;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --danger-text: #b91c1c;
+  --info-soft: #e0f2fe;
+  --info-text: #0369a1;
+}
+
+.dark {
+  --bg: #0a110e;
+  --surface: #111b16;
+  --surface-2: #17241d;
+  --line: #223229;
+  --fg: #e8f1ec;
+  --muted: #8aa196;
+
+  --brand: #10b981;
+  --brand-hover: #34d399;
+  --brand-fg: #04120b;
+  --brand-soft: rgb(16 185 129 / 0.15);
+  --brand-text: #34d399;
+
+  --success-soft: rgb(16 185 129 / 0.15);
+  --success-text: #34d399;
+  --warning-soft: rgb(245 158 11 / 0.15);
+  --warning-text: #fbbf24;
+  --danger: #ef4444;
+  --danger-soft: rgb(239 68 68 / 0.15);
+  --danger-text: #f87171;
+  --info-soft: rgb(14 165 233 / 0.15);
+  --info-text: #38bdf8;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-text: var(--brand-text);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-in { animation: toast-in 0.2s ease-out; }

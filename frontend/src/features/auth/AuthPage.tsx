@@ -1,7 +1,19 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
+import { Activity, CalendarCheck, MapPin, ShieldCheck, Zap } from 'lucide-react';
+import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
+import ThemeToggle from '../../components/ThemeToggle';
+import { cn } from '../../lib/cn';
 import { useAuth } from './auth-context';
+
+const FEATURES = [
+  { icon: MapPin, text: 'Find chargers near you, filtered by connector' },
+  { icon: CalendarCheck, text: 'Reserve a slot that nobody else can take' },
+  { icon: Activity, text: 'Watch energy and cost live while you charge' },
+  { icon: ShieldCheck, text: 'Secure sign-in with rotating sessions' },
+];
 
 export default function AuthPage() {
   const { user, login, register } = useAuth();
@@ -28,38 +40,113 @@ export default function AuthPage() {
     }
   }
 
-  const input =
-    'w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-slate-100 outline-none focus:border-emerald-400';
+  function switchMode(next: 'login' | 'register') {
+    setMode(next);
+    setError(null);
+  }
+
+  const tab = (active: boolean) =>
+    cn(
+      'flex-1 rounded-md py-2 text-sm font-medium transition-colors',
+      active ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
+    );
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 p-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-slate-800/60 p-6">
-        <h1 className="text-2xl font-bold text-emerald-400">EV Charging Platform</h1>
-        <p className="text-sm text-slate-400">
-          {mode === 'login' ? 'Sign in to continue' : 'Create your account'}
-        </p>
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <div className="hidden flex-col justify-between bg-gradient-to-br from-emerald-600 to-emerald-900 p-12 text-white lg:flex">
+        <div className="flex items-center gap-2 text-xl font-bold">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15">
+            <Zap size={20} />
+          </span>
+          VoltGo
+        </div>
+        <div>
+          <h1 className="text-4xl font-bold leading-tight">Charge smarter.<br />Skip the queue.</h1>
+          <ul className="mt-8 space-y-4">
+            {FEATURES.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3 text-emerald-50">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
+                  <Icon size={16} />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-sm text-emerald-100/70">Reservations, live charging and payments in one place.</p>
+      </div>
 
-        {mode === 'register' && (
-          <input className={input} placeholder="Full name" value={fullName}
-            onChange={(e) => setFullName(e.target.value)} required minLength={2} />
-        )}
-        <input className={input} type="email" placeholder="Email" value={email}
-          onChange={(e) => setEmail(e.target.value)} required />
-        <input className={input} type="password" placeholder="Password (min 8 characters)" value={password}
-          onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+      <div className="relative flex items-center justify-center p-6">
+        <div className="absolute right-4 top-4">
+          <ThemeToggle />
+        </div>
 
-        {error && <p className="rounded-lg bg-red-500/10 p-2 text-sm text-red-400">{error}</p>}
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-2 text-xl font-bold lg:hidden">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-brand-fg">
+              <Zap size={20} />
+            </span>
+            VoltGo
+          </div>
 
-        <button disabled={busy}
-          className="w-full rounded-lg bg-emerald-500 py-2 font-semibold text-slate-900 hover:bg-emerald-400 disabled:opacity-50">
-          {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
-        </button>
+          <h2 className="text-2xl font-bold">
+            {mode === 'login' ? 'Welcome back' : 'Create your account'}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            {mode === 'login' ? 'Sign in to find and book a charger.' : 'It takes less than a minute.'}
+          </p>
 
-        <button type="button" className="w-full text-sm text-slate-400 hover:text-slate-200"
-          onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null); }}>
-          {mode === 'login' ? 'No account? Register' : 'Have an account? Sign in'}
-        </button>
-      </form>
+          <div className="mt-6 flex rounded-lg bg-surface-2 p-1">
+            <button type="button" className={tab(mode === 'login')} onClick={() => switchMode('login')}>
+              Sign in
+            </button>
+            <button type="button" className={tab(mode === 'register')} onClick={() => switchMode('register')}>
+              Register
+            </button>
+          </div>
+
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            {mode === 'register' && (
+              <Input
+                label="Full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                minLength={2}
+                autoComplete="name"
+              />
+            )}
+            <Input
+              label="Email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+            />
+            <Input
+              label="Password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              placeholder="At least 8 characters"
+            />
+
+            {error && (
+              <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger-text">
+                {error}
+              </p>
+            )}
+
+            <Button type="submit" size="lg" loading={busy} className="w-full">
+              {mode === 'login' ? 'Sign in' : 'Create account'}
+            </Button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }
