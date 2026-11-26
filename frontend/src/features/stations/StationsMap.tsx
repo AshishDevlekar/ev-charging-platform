@@ -5,6 +5,7 @@ import type { NearbyStation } from '../../types';
 
 interface Props {
   center: { lat: number; lng: number };
+  centerLabel?: string;
   radiusKm: number;
   stations: NearbyStation[];
   onSelect: (id: string) => void;
@@ -20,7 +21,7 @@ const stationIcon = (available: number) =>
       box-shadow:0 2px 8px rgba(0,0,0,.35)">⚡</div>`,
   });
 
-export default function StationsMap({ center, radiusKm, stations, onSelect }: Props) {
+export default function StationsMap({ center, centerLabel = 'You are here', radiusKm, stations, onSelect }: Props) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -62,7 +63,7 @@ export default function StationsMap({ center, radiusKm, stations, onSelect }: Pr
       fillColor: '#2563eb',
       fillOpacity: 1,
     })
-      .bindTooltip('You are here')
+      .bindTooltip(centerLabel)
       .addTo(layer);
 
     const area = L.circle([center.lat, center.lng], {
@@ -80,7 +81,7 @@ export default function StationsMap({ center, radiusKm, stations, onSelect }: Pr
     });
 
     map.fitBounds(area.getBounds(), { padding: [20, 20] });
-  }, [center.lat, center.lng, radiusKm, stations]);
+  }, [center.lat, center.lng, centerLabel, radiusKm, stations]);
 
   return <div ref={elRef} className="h-full w-full" />;
 }

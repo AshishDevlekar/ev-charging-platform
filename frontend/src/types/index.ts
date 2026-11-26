@@ -89,6 +89,7 @@ export interface Reservation {
 
 export interface ChargingSession {
   id: string;
+  vehicleId: string;
   reservationId: string | null;
   status: 'STARTING' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED' | 'INTERRUPTED';
   startedAt: string;

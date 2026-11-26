@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
+import { ArrowLeft, CheckCircle2, CircleDashed, Loader2, XCircle } from 'lucide-react';
+import Badge from '../../components/ui/Badge';
+import type { Tone } from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
+import Card from '../../components/ui/Card';
+import ProgressRing from '../../components/ui/ProgressRing';
+import Skeleton from '../../components/ui/Skeleton';
 import { API_URL, api, refreshAccessToken, tokenStore } from '../../lib/api';
 import { rupees } from '../../lib/format';
+import { useToast } from '../../lib/toast-context';
 import { useFetch } from '../../lib/useFetch';
-import type { ChargingSession, Payment } from '../../types';
-
+import type { ChargingSession, Payment, Vehicle } from '../../types';
 
 interface Reading {
   powerKw: number;
@@ -13,20 +20,22 @@ interface Reading {
   costPaise: number;
 }
 
-const PAYMENT_STYLE: Record<Payment['status'], string> = {
-  PENDING: 'text-amber-400',
-  SUCCEEDED: 'text-emerald-400',
-  FAILED: 'text-red-400',
-  REFUNDED: 'text-slate-300',
+const STATUS_TONE: Record<ChargingSession['status'], Tone> = {
+  STARTING: 'warning',
+  IN_PROGRESS: 'info',
+  COMPLETED: 'success',
+  FAILED: 'danger',
+  INTERRUPTED: 'danger',
 };
 
 export default function SessionPage() {
   const { id = '' } = useParams();
+  const { toast } = useToast();
   const { data: session, error, loading, reload } = useFetch<ChargingSession>(`/sessions/${id}`);
   const { data: payments, reload: reloadPayments } = useFetch<Payment[]>('/payments');
+  const { data: vehicles } = useFetch<Vehicle[]>('/vehicles');
   const [reading, setReading] = useState<Reading | null>(null);
   const [connected, setConnected] = useState(false);
-  const [stopError, setStopError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
 
   // live updates: authenticate at connect, then join this session's room
@@ -34,98 +43,166 @@ export default function SessionPage() {
     const socket = io(`${API_URL}/charging`, {
       auth: (cb) => cb({ token: tokenStore.get() }),
     });
-    // if the server rejects an expired token, refresh it and reconnect
-    socket.on('auth_error', async () => {
-      if (await refreshAccessToken()) socket.connect();
-    });
     socket.on('connect', () => {
       setConnected(true);
       socket.emit('subscribe', { sessionId: id });
     });
     socket.on('disconnect', () => setConnected(false));
+    socket.on('auth_error', async () => {
+      if (await refreshAccessToken()) socket.connect();
+    });
     socket.on('telemetry', (t: Reading) => setReading(t));
     socket.on('ended', () => reload());
-    socket.on('payment', () => reloadPayments());
+    socket.on('payment', (p: { status: string }) => {
+      reloadPayments();
+      if (p.status === 'SUCCEEDED') toast('Payment successful', 'success');
+      if (p.status === 'FAILED') toast('Payment failed', 'error');
+    });
     return () => {
       socket.disconnect();
     };
-  }, [id, reload, reloadPayments]);
+  }, [id, reload, reloadPayments, toast]);
 
   async function stop() {
-    setStopError(null);
     setStopping(true);
     try {
       await api(`/sessions/${id}/stop`, { method: 'POST' });
       reload();
       reloadPayments();
     } catch (err) {
-      setStopError(err instanceof Error ? err.message : 'Could not stop');
+      toast(err instanceof Error ? err.message : 'Could not stop', 'error');
     } finally {
       setStopping(false);
     }
   }
 
-  if (loading && !session) return <p className="text-slate-400">Loading…</p>;
-  if (error) return <p className="text-red-400">{error}</p>;
-  if (!session) return null;
+  const back = (
+    <Link to="/reservations" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
+      <ArrowLeft size={16} /> My reservations
+    </Link>
+  );
+
+  if (loading && !session) {
+    return (
+      <div className="space-y-4">
+        {back}
+        <Skeleton className="h-96" />
+      </div>
+    );
+  }
+  if (error || !session) {
+    return (
+      <div className="space-y-4">
+        {back}
+        <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger-text">
+          {error ?? 'Session not found'}
+        </p>
+      </div>
+    );
+  }
 
   const running = session.status === 'IN_PROGRESS';
   // while running show the live socket numbers; afterwards show the final saved ones
   const energy = running ? (reading?.energyKwh ?? session.energyKwh) : session.energyKwh;
   const cost = running ? (reading?.costPaise ?? session.costPaise) : session.costPaise;
+  const vehicle = vehicles?.find((v) => v.id === session.vehicleId);
+  const percent = vehicle ? (energy / vehicle.batteryCapacityKwh) * 100 : 0;
   const payment = payments?.find((p) => p.sessionId === session.id);
+  const finished = session.status === 'COMPLETED';
 
   return (
     <div className="space-y-6">
-      <Link to="/reservations" className="text-sm text-slate-400 hover:text-white">← My reservations</Link>
+      {back}
 
-      <div className="flex items-center gap-3">
-        <h1 className="text-xl font-semibold">Charging session</h1>
-        <span className="rounded-full bg-slate-700 px-3 py-1 text-xs">{session.status}</span>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold">Charging session</h1>
+        <Badge tone={STATUS_TONE[session.status]}>{session.status.replace('_', ' ')}</Badge>
         {running && (
-          <span className={`text-xs ${connected ? 'text-emerald-400' : 'text-amber-400'}`}>
-            {connected ? '● live' : '○ reconnecting…'}
+          <span className={`text-xs font-medium ${connected ? 'text-brand-text' : 'text-warning-text'}`}>
+            {connected ? '● Live' : '○ Reconnecting…'}
           </span>
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-slate-800/60 p-6">
-          <p className="text-sm text-slate-400">Energy</p>
-          <p className="text-4xl font-bold text-emerald-400">{energy.toFixed(2)}</p>
-          <p className="text-sm text-slate-400">kWh</p>
-        </div>
-        <div className="rounded-2xl bg-slate-800/60 p-6">
-          <p className="text-sm text-slate-400">Cost</p>
-          <p className="text-4xl font-bold">{rupees(cost)}</p>
-        </div>
-        <div className="rounded-2xl bg-slate-800/60 p-6">
-          <p className="text-sm text-slate-400">Power</p>
-          <p className="text-4xl font-bold">{running ? (reading?.powerKw ?? '–') : '–'}</p>
-          <p className="text-sm text-slate-400">kW</p>
-        </div>
-      </div>
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card className="flex flex-col items-center justify-center py-10 lg:col-span-3">
+          <ProgressRing percent={percent}>
+            <p className="text-4xl font-bold tabular-nums">{energy.toFixed(1)}</p>
+            <p className="text-sm text-muted">kWh added</p>
+            {vehicle && (
+              <p className="mt-1 text-xs text-muted">{Math.min(Math.round(percent), 100)}% of {vehicle.batteryCapacityKwh} kWh</p>
+            )}
+          </ProgressRing>
 
-      {running && (
-        <button onClick={stop} disabled={stopping}
-          className="rounded-lg bg-red-500 px-5 py-2 font-semibold text-white hover:bg-red-400 disabled:opacity-50">
-          {stopping ? 'Stopping…' : 'Stop charging'}
-        </button>
-      )}
-      {stopError && <p className="rounded-lg bg-red-500/10 p-2 text-sm text-red-400">{stopError}</p>}
+          <div className="mt-8 grid w-full max-w-md grid-cols-2 gap-4 text-center">
+            <div className="rounded-xl bg-surface-2 p-4">
+              <p className="text-xs text-muted">Cost so far</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{rupees(cost)}</p>
+            </div>
+            <div className="rounded-xl bg-surface-2 p-4">
+              <p className="text-xs text-muted">Power</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">
+                {running ? (reading?.powerKw ?? '–') : '–'}
+                <span className="ml-1 text-sm font-normal text-muted">kW</span>
+              </p>
+            </div>
+          </div>
 
-      {session.status === 'COMPLETED' && (
-        <div className="rounded-xl bg-slate-800/60 p-4">
-          <p className="text-sm text-slate-400">Payment</p>
-          {payment ? (
-            <p className={`font-medium ${PAYMENT_STYLE[payment.status]}`}>
-              {payment.status} · {rupees(payment.amountPaise)}
-            </p>
-          ) : (
-            <p className="text-slate-400">Processing…</p>
+          {running && (
+            <Button variant="danger" size="lg" loading={stopping} onClick={stop} className="mt-8 w-full max-w-md">
+              Stop charging
+            </Button>
           )}
-        </div>
-      )}
+        </Card>
+
+        <Card className="lg:col-span-2 lg:self-start">
+          <h2 className="mb-4 font-semibold">Progress</h2>
+          <ol className="space-y-5">
+            <Step state={running ? 'active' : 'done'} title="Charging" text={running ? 'Energy is being delivered' : 'Session ended'} />
+            <Step
+              state={!finished ? 'todo' : payment?.status === 'PENDING' || !payment ? 'active' : 'done'}
+              title="Payment"
+              text={!finished ? 'Starts when you stop' : !payment || payment.status === 'PENDING' ? 'Processing…' : 'Processed'}
+            />
+            <Step
+              state={payment?.status === 'SUCCEEDED' ? 'done' : payment?.status === 'FAILED' ? 'failed' : 'todo'}
+              title="Receipt"
+              text={
+                payment?.status === 'SUCCEEDED'
+                  ? `Paid ${rupees(payment.amountPaise)}`
+                  : payment?.status === 'FAILED'
+                    ? 'Payment failed'
+                    : 'Waiting for payment'
+              }
+            />
+          </ol>
+        </Card>
+      </div>
     </div>
+  );
+}
+
+function Step({
+  state,
+  title,
+  text,
+}: {
+  state: 'todo' | 'active' | 'done' | 'failed';
+  title: string;
+  text: string;
+}) {
+  const icon =
+    state === 'done' ? <CheckCircle2 size={22} className="text-brand-text" /> :
+    state === 'active' ? <Loader2 size={22} className="animate-spin text-info-text" /> :
+    state === 'failed' ? <XCircle size={22} className="text-danger-text" /> :
+    <CircleDashed size={22} className="text-muted" />;
+  return (
+    <li className="flex items-start gap-3">
+      <span className="mt-0.5">{icon}</span>
+      <div>
+        <p className="font-medium">{title}</p>
+        <p className="text-sm text-muted">{text}</p>
+      </div>
+    </li>
   );
 }

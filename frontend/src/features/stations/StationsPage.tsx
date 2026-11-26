@@ -12,6 +12,14 @@ import StationsMap from './StationsMap';
 
 const MUMBAI = { lat: 19.076, lng: 72.8777 }; // fallback when location is blocked
 
+const CITIES: Record<string, { label: string; lat: number; lng: number }> = {
+  mumbai: { label: 'Mumbai', lat: 19.076, lng: 72.8777 },
+  pune: { label: 'Pune', lat: 18.5204, lng: 73.8567 },
+  nagpur: { label: 'Nagpur', lat: 21.1458, lng: 79.0882 },
+  delhi: { label: 'Delhi', lat: 28.6139, lng: 77.209 },
+  bengaluru: { label: 'Bengaluru', lat: 12.9716, lng: 77.5946 },
+};
+
 interface Result {
   key: string;
   data?: NearbyStation[];
@@ -20,8 +28,10 @@ interface Result {
 
 export default function StationsPage() {
   const navigate = useNavigate();
-  const [coords, setCoords] = useState(MUMBAI);
-  const [usingGps, setUsingGps] = useState(false);
+  const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
+  const [place, setPlace] = useState('auto'); // 'auto' = my location, otherwise a CITIES key
+  const coords = place === 'auto' ? (gps ?? MUMBAI) : CITIES[place];
+  const usingGps = place === 'auto' && gps !== null;
   const [radiusKm, setRadiusKm] = useState(6);
   const [connector, setConnector] = useState('');
   const [query, setQuery] = useState('');
@@ -29,10 +39,7 @@ export default function StationsPage() {
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setUsingGps(true);
-      },
+      (pos) => setGps({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
       () => undefined, // denied: keep the Mumbai fallback
     );
   }, []);
@@ -75,7 +82,11 @@ export default function StationsPage() {
         <h1 className="text-2xl font-bold">Find a charger</h1>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
           <MapPin size={14} />
-          {usingGps ? 'Using your location' : 'Using Mumbai (location not shared)'}
+          {place !== 'auto'
+            ? `Showing ${CITIES[place].label}`
+            : usingGps
+              ? 'Using your location'
+              : 'Using Mumbai (location not shared)'}
         </p>
       </div>
 
@@ -90,6 +101,19 @@ export default function StationsPage() {
             className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm text-fg outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </div>
+                <Select
+          value={place}
+          onChange={(e) => {
+            setPlace(e.target.value);
+            if (e.target.value !== 'auto') setRadiusKm((r) => Math.max(r, 25));
+          }}
+          aria-label="City"
+        >
+          <option value="auto">My location</option>
+          {Object.entries(CITIES).map(([k, c]) => (
+            <option key={k} value={k}>{c.label}</option>
+          ))}
+        </Select>
         <Select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))} aria-label="Radius">
           {[2, 6, 10, 25, 50].map((r) => (
             <option key={r} value={r}>Within {r} km</option>
@@ -155,6 +179,7 @@ export default function StationsPage() {
           <div className="isolate z-0 h-[360px] overflow-hidden rounded-2xl border border-line lg:sticky lg:top-24 lg:h-[calc(100vh-14rem)]">
             <StationsMap
               center={coords}
+                centerLabel={place === 'auto' ? 'You are here' : CITIES[place].label}
               radiusKm={radiusKm}
               stations={stations}
               onSelect={(id) => navigate(`/stations/${id}`)}

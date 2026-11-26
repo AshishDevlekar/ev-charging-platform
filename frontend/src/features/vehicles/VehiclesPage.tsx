@@ -1,26 +1,31 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { Car, Trash2 } from 'lucide-react';
+import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
+import Card from '../../components/ui/Card';
+import EmptyState from '../../components/ui/EmptyState';
+import Input from '../../components/ui/Input';
+import Select from '../../components/ui/Select';
+import Skeleton from '../../components/ui/Skeleton';
 import { api } from '../../lib/api';
+import { useToast } from '../../lib/toast-context';
 import { useFetch } from '../../lib/useFetch';
 import { CONNECTOR_TYPES } from '../../types';
 import type { ConnectorType, Vehicle } from '../../types';
 
-const field =
-  'rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-400';
-
 export default function VehiclesPage() {
+  const { toast } = useToast();
   const { data: vehicles, error, loading, reload } = useFetch<Vehicle[]>('/vehicles');
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
   const [plate, setPlate] = useState('');
   const [connector, setConnector] = useState<ConnectorType>('CCS2');
   const [battery, setBattery] = useState('40');
-  const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function add(e: FormEvent) {
     e.preventDefault();
-    setFormError(null);
     setBusy(true);
     try {
       await api('/vehicles', {
@@ -33,73 +38,90 @@ export default function VehiclesPage() {
           batteryCapacityKwh: Number(battery),
         },
       });
+      toast(`${make} ${model} added`, 'success');
       setMake('');
       setModel('');
       setPlate('');
       reload();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not add vehicle');
+      toast(err instanceof Error ? err.message : 'Could not add vehicle', 'error');
     } finally {
       setBusy(false);
     }
   }
 
-  async function remove(id: string) {
-    setFormError(null);
+  async function remove(v: Vehicle) {
+    if (!window.confirm(`Delete ${v.make} ${v.model} (${v.plateNumber})?`)) return;
     try {
-      await api(`/vehicles/${id}`, { method: 'DELETE' });
+      await api(`/vehicles/${v.id}`, { method: 'DELETE' });
+      toast('Vehicle deleted', 'success');
       reload();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not delete vehicle');
+      toast(err instanceof Error ? err.message : 'Could not delete vehicle', 'error');
     }
   }
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">My vehicles</h1>
+      <div>
+        <h1 className="text-2xl font-bold">My vehicles</h1>
+        <p className="mt-1 text-sm text-muted">Chargers are matched to your vehicle's connector type.</p>
+      </div>
 
-      <form onSubmit={add} className="grid gap-3 rounded-xl bg-slate-800/60 p-4 sm:grid-cols-2">
-        <input className={field} placeholder="Make (e.g. Tata)" value={make}
-          onChange={(e) => setMake(e.target.value)} required maxLength={60} />
-        <input className={field} placeholder="Model (e.g. Nexon EV)" value={model}
-          onChange={(e) => setModel(e.target.value)} required maxLength={60} />
-        <input className={field} placeholder="Plate (e.g. MH01AB1234)" value={plate}
-          onChange={(e) => setPlate(e.target.value)} required />
-        <select className={field} value={connector}
-          onChange={(e) => setConnector(e.target.value as ConnectorType)}>
-          {CONNECTOR_TYPES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <input className={field} type="number" step="0.1" min="1" max="300" placeholder="Battery kWh"
-          value={battery} onChange={(e) => setBattery(e.target.value)} required />
-        <button disabled={busy}
-          className="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-emerald-400 disabled:opacity-50">
-          {busy ? 'Adding…' : 'Add vehicle'}
-        </button>
-        {formError && (
-          <p className="rounded-lg bg-red-500/10 p-2 text-sm text-red-400 sm:col-span-2">{formError}</p>
-        )}
-      </form>
-
-      {loading && !vehicles && <p className="text-slate-400">Loading…</p>}
-      {error && <p className="text-red-400">{error}</p>}
-      {vehicles?.length === 0 && <p className="text-slate-400">No vehicles yet. Add one above.</p>}
-
-      <ul className="space-y-3">
-        {vehicles?.map((v) => (
-          <li key={v.id} className="flex items-center justify-between rounded-xl bg-slate-800/60 p-4">
-            <div>
-              <p className="font-medium">{v.make} {v.model}</p>
-              <p className="text-sm text-slate-400">
-                {v.plateNumber} · {v.connectorType} · {v.batteryCapacityKwh} kWh
-              </p>
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-2 lg:self-start">
+          <h2 className="mb-4 font-semibold">Add a vehicle</h2>
+          <form onSubmit={add} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="Make" placeholder="Tata" value={make} onChange={(e) => setMake(e.target.value)} required maxLength={60} />
+              <Input label="Model" placeholder="Nexon EV" value={model} onChange={(e) => setModel(e.target.value)} required maxLength={60} />
             </div>
-            <button onClick={() => remove(v.id)}
-              className="rounded-lg bg-slate-700 px-3 py-1.5 text-sm hover:bg-red-500/30">
-              Delete
-            </button>
-          </li>
-        ))}
-      </ul>
+            <Input label="Plate number" placeholder="MH01AB1234" value={plate} onChange={(e) => setPlate(e.target.value)} required />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label htmlFor="connector" className="text-sm font-medium">Connector</label>
+                <Select id="connector" className="w-full" value={connector} onChange={(e) => setConnector(e.target.value as ConnectorType)}>
+                  {CONNECTOR_TYPES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </Select>
+              </div>
+              <Input label="Battery (kWh)" type="number" step="0.1" min="1" max="300" value={battery} onChange={(e) => setBattery(e.target.value)} required />
+            </div>
+            <Button type="submit" loading={busy} className="w-full">Add vehicle</Button>
+          </form>
+        </Card>
+
+        <div className="space-y-3 lg:col-span-3">
+          {loading && !vehicles && [0, 1].map((i) => <Skeleton key={i} className="h-24" />)}
+          {error && (
+            <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger-text">{error}</p>
+          )}
+          {vehicles?.length === 0 && (
+            <EmptyState icon={<Car size={22} />} title="No vehicles yet" description="Add your first vehicle to start booking chargers." />
+          )}
+          {vehicles?.map((v) => (
+            <Card key={v.id} className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
+                  <Car size={22} />
+                </span>
+                <div>
+                  <p className="font-semibold">{v.make} {v.model}</p>
+                  <p className="mt-0.5 text-sm text-muted">{v.plateNumber}</p>
+                  <div className="mt-2 flex gap-2">
+                    <Badge tone="brand">{v.connectorType}</Badge>
+                    <Badge>{v.batteryCapacityKwh} kWh</Badge>
+                  </div>
+                </div>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => remove(v)} aria-label={`Delete ${v.make} ${v.model}`}>
+                <Trash2 size={16} />
+              </Button>
+            </Card>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
