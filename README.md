@@ -66,9 +66,29 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Load demo stations: `docker exec -i ev-postgres psql -U ev_user -d ev_charging < infra/postgres/seed-stations.sql`
+Import real stations from OpenStreetMap: `node backend/scripts/import-osm.mjs`
 
 To get an admin, register, then run:
 `docker exec ev-postgres psql -U ev_user -d ev_charging -c "UPDATE users SET role='ADMIN' WHERE email='you@example.com';"`
+
+## Tests
+
+```bash
+cd backend
+npm run test        # unit tests: auth, reservations, state machine, charging maths, payments
+npm run test:e2e    # needs Postgres + Redis running
+```
+
+The e2e suite fires 10 parallel booking requests at the same charger and slot and asserts exactly one succeeds. A second test bypasses Redis and the service and shows the PostgreSQL exclusion constraint alone also allows only one insert.
+
+It runs against a separate database whose name must end in `_test`:
+
+```bash
+docker exec ev-postgres psql -U ev_user -d postgres -c "CREATE DATABASE ev_charging_test;"
+docker exec ev-postgres psql -U ev_user -d ev_charging_test -c "CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE EXTENSION IF NOT EXISTS pgcrypto;"
+```
+
+Then run the migrations against that database (set `DATABASE_URL` to the `_test` database for that one command). CI runs lint, build, unit tests, migrations and e2e on every push.
 
 ## Honest limits
 
