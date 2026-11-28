@@ -6,9 +6,9 @@ A full-stack EV charging platform: find nearby stations, reserve a charger witho
 
 ## Screenshots
 
-![Map](docs/Screenshots/map.png)
-![Booking](docs/Screenshots/booking.png)
-![Live charging](docs/Screenshots/charging.png)
+![Map](docs/screenshots/map.png)
+![Booking](docs/screenshots/booking.png)
+![Live charging](docs/screenshots/charging.png)
 
 ## What it does
 
