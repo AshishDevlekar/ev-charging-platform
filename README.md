@@ -1,5 +1,7 @@
 # EV Charging Platform
 
+![CI](https://github.com/AshishDevlekar/ev-charging-platform/actions/workflows/ci.yml/badge.svg)
+
 A full-stack EV charging platform: find nearby stations, reserve a charger without double-booking, charge with live readings, and pay. It is built as a **modular monolith** with a separate Python AI service.
 
 ## What it does
