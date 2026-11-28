@@ -23,4 +23,4 @@ async function bootstrap() {
   const config = app.get(ConfigService);
   await app.listen(config.getOrThrow<number>('port'));
 }
-bootstrap();
+void bootstrap();
