@@ -6,16 +6,21 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function setRefreshCookie(res: Response, token: string, secure: boolean) {
   res.cookie(REFRESH_COOKIE, token, {
-    httpOnly: true, // JavaScript cannot read it, so an XSS bug cannot steal it
-    secure, // HTTPS only in production
-    sameSite: 'lax',
+    httpOnly: true,
+    secure,
+    sameSite: secure ? 'none' : 'lax', // 'none' needs Secure; used in production only
     path: PATH,
     maxAge: MAX_AGE_MS,
   });
 }
 
 export function clearRefreshCookie(res: Response, secure: boolean) {
-  res.clearCookie(REFRESH_COOKIE, { httpOnly: true, secure, sameSite: 'lax', path: PATH });
+  res.clearCookie(REFRESH_COOKIE, {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? 'none' : 'lax',
+    path: PATH,
+  });
 }
 
 export function readRefreshCookie(req: Request): string | undefined {

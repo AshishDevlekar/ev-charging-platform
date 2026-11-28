@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue, Worker } from 'bullmq';
 import type { ConnectionOptions, Job } from 'bullmq';
+import { redisOptions } from '../redis/redis-options';
 
 @Injectable()
 export class QueueService implements OnModuleDestroy {
@@ -10,12 +11,11 @@ export class QueueService implements OnModuleDestroy {
   private readonly queues = new Map<string, Queue>();
   private readonly workers: Worker[] = [];
 
-  constructor(config: ConfigService) {
+    constructor(config: ConfigService) {
     this.connection = {
-      host: config.getOrThrow<string>('redis.host'),
-      port: config.getOrThrow<number>('redis.port'),
+      ...redisOptions(config),
       maxRetriesPerRequest: null, // required by BullMQ workers
-    };
+    } as ConnectionOptions;
   }
 
   getQueue(name: string): Queue {

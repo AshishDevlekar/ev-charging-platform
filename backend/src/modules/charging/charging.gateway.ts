@@ -17,7 +17,10 @@ import { ChargingSession } from './entities/charging-session.entity';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-@WebSocketGateway({ namespace: '/charging', cors: { origin: true } })
+@WebSocketGateway({
+  namespace: '/charging',
+  cors: { origin: (process.env.CORS_ORIGINS ?? 'http://localhost:5173').split(',').map((o) => o.trim()) },
+})
 export class ChargingGateway implements OnGatewayConnection, OnModuleInit {
   private readonly logger = new Logger(ChargingGateway.name);
 

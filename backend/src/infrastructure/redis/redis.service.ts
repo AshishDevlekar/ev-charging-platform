@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { Redis } from 'ioredis';
+import { redisOptions } from './redis-options';
 
 // Release only if we still own the lock (compare-and-delete must be atomic, so it's a Lua script)
 const RELEASE_SCRIPT = `
@@ -16,10 +17,7 @@ export class RedisService implements OnModuleDestroy {
   readonly client: Redis;
 
   constructor(config: ConfigService) {
-    this.client = new Redis({
-      host: config.getOrThrow<string>('redis.host'),
-      port: config.getOrThrow<number>('redis.port'),
-    });
+    this.client = new Redis(redisOptions(config));
   }
 
   /** Returns a token if the lock was acquired, or null if someone else holds it. */

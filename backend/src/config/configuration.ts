@@ -4,7 +4,8 @@ export default () => ({
   database: {
     url: process.env.DATABASE_URL as string,
   },
-  redis: {
+    redis: {
+    url: process.env.REDIS_URL,
     host: process.env.REDIS_HOST as string,
     port: parseInt(process.env.REDIS_PORT_BACKEND ?? '6379', 10),
   },
