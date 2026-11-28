@@ -6,7 +6,13 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: ['http://localhost:5173'], credentials: true });
+
+  // Comma-separated list, e.g. CORS_ORIGINS=https://my-app.vercel.app,http://localhost:5173
+  const origins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  app.enableCors({ origin: origins, credentials: true });
 
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
@@ -21,6 +27,6 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, swagger));
 
   const config = app.get(ConfigService);
-  await app.listen(config.getOrThrow<number>('port'));
+  await app.listen(config.getOrThrow<number>('port'), '0.0.0.0');
 }
 void bootstrap();
