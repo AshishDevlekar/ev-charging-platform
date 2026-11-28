@@ -4,6 +4,12 @@
 
 A full-stack EV charging platform: find nearby stations, reserve a charger without double-booking, charge with live readings, and pay. It is built as a **modular monolith** with a separate Python AI service.
 
+## Screenshots
+
+![Map](docs/Screenshots/map.png)
+![Booking](docs/Screenshots/booking.png)
+![Live charging](docs/Screenshots/charging.png)
+
 ## What it does
 
 - **Auth:** register and login, short-lived JWT access tokens, rotating refresh tokens in an httpOnly cookie, roles (driver, admin)
@@ -46,7 +52,7 @@ More detail: [docs/architecture.md](docs/architecture.md), [ERD](docs/database-e
 
 ## Run it locally
 
-Requirements: Node 20+, Docker Desktop, Python 3.11+.
+Requirements: Node 24+, Docker Desktop, Python 3.11+.
 
 ```bash
 cp .env.example .env
@@ -88,7 +94,15 @@ docker exec ev-postgres psql -U ev_user -d postgres -c "CREATE DATABASE ev_charg
 docker exec ev-postgres psql -U ev_user -d ev_charging_test -c "CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS btree_gist; CREATE EXTENSION IF NOT EXISTS pgcrypto;"
 ```
 
-Then run the migrations against that database (set `DATABASE_URL` to the `_test` database for that one command). CI runs lint, build, unit tests, migrations and e2e on every push.
+Then run the migrations against it (PowerShell shown; in bash use `DATABASE_URL=... npm run migration:run`):
+
+```powershell
+$env:DATABASE_URL="postgres://ev_user:ev_password@localhost:5432/ev_charging_test"
+npm run migration:run
+Remove-Item Env:DATABASE_URL
+```
+
+CI runs lint, build, unit tests, migrations and e2e on every push.
 
 ## Honest limits
 
